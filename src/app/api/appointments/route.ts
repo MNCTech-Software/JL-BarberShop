@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { computeAvailability } from "@/lib/availability";
 import {
   generateBookingCode,
+  getPhoneLookupVariants,
+  getShopNowParts,
   minutesToTime,
   normalizePhone,
   timeToMinutes,
@@ -14,6 +16,22 @@ export const dynamic = "force-dynamic";
 
 function overlaps(startA: number, endA: number, startB: number, endB: number): boolean {
   return startA < endB && startB < endA;
+}
+
+class ActiveAppointmentExistsError extends Error {
+  activeAppointment: {
+    id: string;
+    code: string;
+    date: string;
+    startTime: string;
+    serviceName: string;
+    barberName: string;
+  };
+
+  constructor(activeAppointment: ActiveAppointmentExistsError["activeAppointment"]) {
+    super("ACTIVE_APPOINTMENT_EXISTS");
+    this.activeAppointment = activeAppointment;
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -56,8 +74,41 @@ export async function POST(request: NextRequest) {
     const endMin = startMin + availability.service.durationMin;
     const endTime = minutesToTime(endMin);
     const normalizedPhone = normalizePhone(customerPhone);
+    const phoneVariants = getPhoneLookupVariants(customerPhone);
+    const nowParts = getShopNowParts();
 
     const created = await prisma.$transaction(async (tx) => {
+      // Regra de negócio: apenas 1 agendamento ativo/futuro por cliente (WhatsApp)
+      const confirmedForCustomer = await tx.appointment.findMany({
+        where: {
+          customerPhone: { in: phoneVariants },
+          status: "CONFIRMED",
+          date: { gte: nowParts.dateStr },
+        },
+        include: {
+          barber: { select: { name: true } },
+          service: { select: { name: true } },
+        },
+        orderBy: [{ date: "asc" }, { startTime: "asc" }],
+      });
+
+      const activeExisting = confirmedForCustomer.find(
+        (appt) =>
+          appt.date > nowParts.dateStr ||
+          (appt.date === nowParts.dateStr && timeToMinutes(appt.endTime) > nowParts.minutes)
+      );
+
+      if (activeExisting) {
+        throw new ActiveAppointmentExistsError({
+          id: activeExisting.id,
+          code: activeExisting.code,
+          date: activeExisting.date,
+          startTime: activeExisting.startTime,
+          serviceName: activeExisting.servicesSummary || activeExisting.service.name,
+          barberName: activeExisting.barber.name,
+        });
+      }
+
       let chosenBarberId = barberId;
 
       if (barberId === "ANY") {
@@ -162,9 +213,23 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof ActiveAppointmentExistsError) {
+      return NextResponse.json(
+        {
+          code: "ACTIVE_APPOINTMENT_EXISTS",
+          error:
+            "Você já possui um agendamento ativo. Para marcar um novo horário, cancele ou aguarde a conclusão do agendamento atual em Meus Agendamentos.",
+          activeAppointment: error.activeAppointment,
+        },
+        { status: 409 }
+      );
+    }
     if (error instanceof Error && error.message === "SLOT_CONFLICT") {
       return NextResponse.json(
-        { error: "Ops! Alguém acabou de reservar esse horário. Escolha outro horário." },
+        {
+          code: "SLOT_CONFLICT",
+          error: "Ops! Alguém acabou de reservar esse horário. Escolha outro horário.",
+        },
         { status: 409 }
       );
     }

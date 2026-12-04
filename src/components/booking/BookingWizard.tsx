@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowLeft,
   Calendar,
+  CalendarCheck2,
   CalendarPlus,
   Check,
   CheckCircle2,
@@ -94,6 +96,15 @@ interface ConfirmedBooking {
   icsUrl: string;
 }
 
+interface ActiveAppointmentConflict {
+  id: string;
+  code: string;
+  date: string;
+  startTime: string;
+  serviceName: string;
+  barberName: string;
+}
+
 type SectionKey = "barber" | "services" | "datetime" | "customer" | null;
 
 function getInitials(name: string): string {
@@ -133,6 +144,7 @@ export function BookingWizard({
   const [notes, setNotes] = useState<string>("");
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [activeConflict, setActiveConflict] = useState<ActiveAppointmentConflict | null>(null);
   const [confirmed, setConfirmed] = useState<ConfirmedBooking | null>(null);
 
   // Carrega dados salvos do perfil/último agendamento
@@ -286,6 +298,7 @@ export function BookingWizard({
 
     setSubmitting(true);
     setErrorMsg(null);
+    setActiveConflict(null);
 
     try {
       const res = await fetch("/api/appointments", {
@@ -305,7 +318,16 @@ export function BookingWizard({
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error || "Não foi possível confirmar o agendamento.");
-        if (res.status === 409) {
+        if (data.code === "ACTIVE_APPOINTMENT_EXISTS") {
+          setActiveConflict(data.activeAppointment ?? null);
+          const existingProfile = readCustomerProfile();
+          saveCustomerProfile({
+            name: customerName.trim(),
+            phone: customerPhone,
+            email: existingProfile?.email || "",
+          });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (res.status === 409) {
           setSelectedSlot(null);
           setOpenSection("datetime");
         }
@@ -335,6 +357,7 @@ export function BookingWizard({
     setSelectedSlot(null);
     setNotes("");
     setErrorMsg(null);
+    setActiveConflict(null);
     setOpenSection("barber");
   };
 
@@ -442,7 +465,7 @@ export function BookingWizard({
   }
 
   return (
-    <div className="space-y-6 pb-20 lg:pb-0">
+    <div className="min-w-0 space-y-6 pb-20 lg:pb-0">
       {/* Cabeçalho com botão voltar */}
       <div className="flex items-start gap-3">
         <Link
@@ -452,7 +475,7 @@ export function BookingWizard({
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <div>
+        <div className="min-w-0">
           <h1 className="text-xl font-extrabold tracking-tight text-[#111827] sm:text-2xl">
             Novo Agendamento
           </h1>
@@ -463,15 +486,56 @@ export function BookingWizard({
       </div>
 
       {errorMsg && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          {errorMsg}
+        <div
+          role="alert"
+          className={`rounded-2xl border p-4 shadow-xs ${
+            activeConflict
+              ? "border-amber-300 bg-amber-50 text-amber-950"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle
+              className={`mt-0.5 h-5 w-5 shrink-0 ${
+                activeConflict ? "text-amber-600" : "text-red-500"
+              }`}
+            />
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <p className="text-sm font-semibold leading-snug">{errorMsg}</p>
+
+              {activeConflict && (
+                <div className="rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-xs text-[#111827]">
+                  <p className="font-bold">
+                    {activeConflict.serviceName}{" "}
+                    <span className="font-mono font-semibold text-[#6B7280]">
+                      ({activeConflict.code})
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-[#6B7280]">
+                    {formatDateBR(activeConflict.date)} às {activeConflict.startTime} · com{" "}
+                    {activeConflict.barberName}
+                  </p>
+                </div>
+              )}
+
+              {activeConflict && (
+                <Link
+                  href="/meus-agendamentos"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#EAB308] px-4 py-2.5 text-xs font-extrabold text-[#111827] shadow-xs transition hover:bg-[#D97706] hover:text-white"
+                >
+                  <CalendarCheck2 className="h-4 w-4" />
+                  Ver ou cancelar meu agendamento atual
+                </Link>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
       {/* LAYOUT RESPONSIVO: 2 COLUNAS NO DESKTOP / 1 COLUNA NO MOBILE */}
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-12 lg:items-start">
         {/* COLUNA PRINCIPAL: 4 CARTÕES DE SELEÇÃO EMPILHADOS */}
-        <div className="space-y-4 lg:col-span-7">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
           {/* CARTÃO 1: PROFISSIONAL */}
           <div
             className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition ${
@@ -713,7 +777,7 @@ export function BookingWizard({
 
           {/* CARTÃO 3: DATA E HORÁRIO */}
           <div
-            className={`overflow-hidden rounded-2xl border bg-white shadow-sm transition ${
+            className={`min-w-0 overflow-hidden rounded-2xl border bg-white shadow-sm transition ${
               openSection === "datetime"
                 ? "border-[#EAB308] ring-2 ring-[#EAB308]/15"
                 : "border-[#E5E7EB]"
@@ -755,7 +819,7 @@ export function BookingWizard({
             </button>
 
             {openSection === "datetime" && (
-              <div className="border-t border-[#E5E7EB] bg-[#F7F7F8]/50 p-4 space-y-4">
+              <div className="min-w-0 border-t border-[#E5E7EB] bg-[#F7F7F8]/50 p-3.5 sm:p-4 space-y-4">
                 {!selectedBarberId || selectedServiceIds.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-[#E5E7EB] bg-white p-5 text-center text-xs text-[#6B7280]">
                     Selecione primeiro o <strong className="text-[#111827]">profissional</strong> e
@@ -764,44 +828,48 @@ export function BookingWizard({
                   </div>
                 ) : (
                   <>
-                    {/* Carrossel horizontal de datas */}
-                    <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-                      {dateOptions.map((d) => {
-                        const active = selectedDate === d.dateStr;
-                        return (
-                          <button
-                            key={d.dateStr}
-                            type="button"
-                            onClick={() => {
-                              setSelectedDate(d.dateStr);
-                              setSelectedSlot(null);
-                            }}
-                            className={`flex min-w-[66px] shrink-0 flex-col items-center rounded-2xl border px-3 py-2.5 transition ${
-                              active
-                                ? "border-[#EAB308] bg-[#EAB308] text-[#111827] shadow-sm"
-                                : d.isShopOpen
-                                  ? "border-[#E5E7EB] bg-white text-[#111827] hover:border-amber-300"
-                                  : "border-gray-200 bg-gray-100 text-gray-400"
-                            }`}
-                          >
-                            <span className="text-[11px] font-bold uppercase">{d.dayName}</span>
-                            <span className="mt-0.5 text-lg font-extrabold leading-none">
-                              {d.dayNum}
-                            </span>
-                            <span className="mt-0.5 text-[10px] opacity-75">/{d.monthNum}</span>
-                          </button>
-                        );
-                      })}
+                    {/* Carrossel horizontal de datas (contido estritamente na largura do card) */}
+                    <div className="w-full max-w-full overflow-x-auto pb-1 no-scrollbar">
+                      <div className="flex w-max gap-2">
+                        {dateOptions.map((d) => {
+                          const active = selectedDate === d.dateStr;
+                          return (
+                            <button
+                              key={d.dateStr}
+                              type="button"
+                              onClick={() => {
+                                setSelectedDate(d.dateStr);
+                                setSelectedSlot(null);
+                              }}
+                              className={`flex min-w-[64px] shrink-0 flex-col items-center rounded-2xl border px-3 py-2.5 transition ${
+                                active
+                                  ? "border-[#EAB308] bg-[#EAB308] text-[#111827] shadow-sm"
+                                  : d.isShopOpen
+                                    ? "border-[#E5E7EB] bg-white text-[#111827] hover:border-amber-300"
+                                    : "border-gray-200 bg-gray-100 text-gray-400"
+                              }`}
+                            >
+                              <span className="text-[11px] font-bold uppercase">{d.dayName}</span>
+                              <span className="mt-0.5 text-lg font-extrabold leading-none">
+                                {d.dayNum}
+                              </span>
+                              <span className="mt-0.5 text-[10px] opacity-75">/{d.monthNum}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    {/* Grade de horários livres */}
-                    <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-                      <div className="mb-3 flex items-center justify-between text-xs">
+                    {/* Grade responsiva de horários livres (sem scroll horizontal, quebra linhas automaticamente) */}
+                    <div className="w-full min-w-0 rounded-2xl border border-[#E5E7EB] bg-white p-3.5 sm:p-4">
+                      <div className="mb-3 flex items-center justify-between gap-2 text-xs">
                         <span className="font-bold text-[#111827]">
                           Horários em {formatDateBR(selectedDate)}
                         </span>
                         {!loadingSlots && (
-                          <span className="text-[#6B7280]">{slots.length} disponíveis</span>
+                          <span className="shrink-0 text-[#6B7280]">
+                            {slots.length} disponíveis
+                          </span>
                         )}
                       </div>
 
@@ -820,7 +888,7 @@ export function BookingWizard({
                           </p>
                         </div>
                       ) : (
-                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                        <div className="grid w-full grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
                           {slots.map((slot) => {
                             const picked = selectedSlot === slot.time;
                             return (
@@ -828,7 +896,7 @@ export function BookingWizard({
                                 key={slot.time}
                                 type="button"
                                 onClick={() => handleSelectSlot(slot.time)}
-                                className={`rounded-xl border py-2.5 text-sm font-bold transition active:scale-95 ${
+                                className={`flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-xl border px-1.5 py-2.5 text-sm font-bold tabular-nums transition active:scale-95 ${
                                   picked
                                     ? "border-[#EAB308] bg-[#EAB308] text-[#111827] shadow-xs"
                                     : "border-[#E5E7EB] bg-[#F7F7F8] text-[#111827] hover:border-[#EAB308] hover:bg-amber-50"

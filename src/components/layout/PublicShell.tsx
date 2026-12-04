@@ -109,7 +109,7 @@ export function PublicShell({
   );
 
   return (
-    <div className="min-h-dvh bg-[#F7F7F8] text-[#111827]">
+    <div className="min-h-dvh overflow-x-clip bg-[#F7F7F8] text-[#111827]">
       {/* DESKTOP SIDEBAR FIXA (≥ 1024px) */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[260px] flex-col border-r border-[#E5E7EB] bg-white lg:flex">
         <div className="flex items-center gap-3 border-b border-[#E5E7EB] px-5 py-5">
@@ -195,8 +195,8 @@ export function PublicShell({
       )}
 
       {/* ÁREA DE CONTEÚDO PRINCIPAL */}
-      <div className="lg:pl-[260px]">
-        <main className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8 pb-24 lg:pb-12">
+      <div className="min-w-0 lg:pl-[260px]">
+        <main className="mx-auto w-full min-w-0 max-w-5xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8 pb-24 lg:pb-12">
           {!hideInstallBanner && <InstallPwaBanner />}
           {children}
         </main>
