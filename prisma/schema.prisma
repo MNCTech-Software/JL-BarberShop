@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // Para migrar para PostgreSQL/Supabase: trocar para "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ShopSettings {
+  id                 String   @id @default("default")
+  shopName           String   @default("João Barbershop")
+  whatsappNumber     String   @default("5511999999999")
+  address            String?
+  cancelMinHours     Int      @default(2)
+  slotIntervalMin    Int      @default(15)
+  bookingHorizonDays Int      @default(30)
+  updatedAt          DateTime @updatedAt
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  pinHash      String?
+  role         String   @default("OWNER")
+  createdAt    DateTime @default(now())
+}
+
+model Barber {
+  id           String        @id @default(cuid())
+  name         String
+  specialty    String?
+  bio          String?
+  phone        String?
+  avatarUrl    String?
+  active       Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+  workingHours WorkingHour[]
+  timeBlocks   TimeBlock[]
+}
+
+model WorkingHour {
+  id         String  @id @default(cuid())
+  scopeKey   String // "SHOP" (padrão da barbearia) ou barberId (expediente específico)
+  barberId   String?
+  barber     Barber? @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  dayOfWeek  Int // 0 = Domingo, 1 = Segunda ... 6 = Sábado
+  isOpen     Boolean @default(true)
+  startTime  String  @default("09:00")
+  endTime    String  @default("19:00")
+  breakStart String?
+  breakEnd   String?
+
+  @@unique([scopeKey, dayOfWeek])
+  @@index([barberId])
+}
+
+model Service {
+  id           String        @id @default(cuid())
+  name         String
+  description  String?
+  priceCents   Int
+  durationMin  Int
+  active       Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+}
+
+model Plan {
+  id           String   @id @default(cuid())
+  name         String
+  description  String
+  benefits     String // JSON array de benefícios
+  priceCents   Int
+  billingCycle String   @default("MONTHLY")
+  highlight    Boolean  @default(false)
+  active       Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Appointment {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  customerName    String
+  customerPhone   String // Normalizado apenas dígitos
+  barberId        String
+  barber          Barber   @relation(fields: [barberId], references: [id])
+  serviceId       String
+  service         Service  @relation(fields: [serviceId], references: [id])
+  servicesSummary String? // Ex.: "Corte Masculino + Barba Completa" quando múltiplos serviços
+  date            String // "YYYY-MM-DD"
+  startTime       String // "HH:mm"
+  endTime         String // "HH:mm"
+  priceCents      Int
+  durationMin     Int
+  status          String   @default("CONFIRMED") // CONFIRMED | COMPLETED | CANCELLED | NO_SHOW
+  notes           String?
+  isReadByAdmin   Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([date, barberId])
+  @@index([customerPhone])
+  @@index([status])
+}
+
+model TimeBlock {
+  id        String   @id @default(cuid())
+  barberId  String? // null = bloqueio geral da barbearia (ex.: feriado)
+  barber    Barber?  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  date      String // "YYYY-MM-DD"
+  startTime String // "HH:mm"
+  endTime   String // "HH:mm"
+  allDay    Boolean  @default(false)
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([date, barberId])
+}
