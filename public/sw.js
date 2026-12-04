@@ -1,9 +1,10 @@
-const CACHE_VERSION = "joao-barbershop-v2";
+const CACHE_VERSION = "joao-barbershop-v3";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
+  "/logo.png",
   "/manifest.json",
   "/icons/icon-192x192.png",
   "/icons/icon-512x512.png",
