@@ -8,7 +8,8 @@ export function PwaRegister() {
 
     const register = async () => {
       try {
-        await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+        const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+        reg.update().catch(() => {});
       } catch (err) {
         console.warn("Service Worker registration failed:", err);
       }

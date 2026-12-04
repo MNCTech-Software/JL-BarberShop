@@ -1,6 +1,8 @@
-const CACHE_VERSION = "joao-barbershop-v3";
+const CACHE_VERSION = "joao-barbershop-v4";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const OFFLINE_URL = "/offline";
+const IS_LOCALHOST =
+  self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1";
 
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
@@ -43,7 +45,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navegações HTML: Network-First com fallback para /offline
+  // Em localhost (next dev), nunca faz cache de chunks JS/CSS nem de HTML
+  // para evitar bundles antigos causando erro de hidratação no React
+  if (IS_LOCALHOST) {
+    if (request.mode === "navigate") {
+      event.respondWith(
+        fetch(request).catch(async () => {
+          const offline = await caches.match(OFFLINE_URL);
+          return offline || new Response("Sem conexão com a internet.", { status: 503 });
+        })
+      );
+    }
+    return;
+  }
+
+  // Produção — Navegações HTML: Network-First com fallback para /offline
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -64,10 +80,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Assets estáticos: Stale-While-Revalidate
+  // Produção — Assets estáticos: Stale-While-Revalidate
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
+    url.pathname === "/logo.png" ||
     url.pathname === "/manifest.json"
   ) {
     event.respondWith(
