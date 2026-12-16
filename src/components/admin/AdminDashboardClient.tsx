@@ -20,7 +20,10 @@ import {
   formatCurrency,
   formatDateBR,
   formatPhoneBR,
+  getShopNowParts,
 } from "@/lib/format";
+import { apiFetch } from "@/lib/api-client";
+import { IS_STATIC_PREVIEW } from "@/lib/base-path";
 
 interface DashboardAppointment {
   id: string;
@@ -94,7 +97,9 @@ function statusColor(status: string): string {
 }
 
 export function AdminDashboardClient({ initialDate }: { initialDate: string }) {
-  const [date, setDate] = useState(initialDate);
+  const [date, setDate] = useState(() =>
+    IS_STATIC_PREVIEW ? getShopNowParts().dateStr : initialDate
+  );
   const [barberId, setBarberId] = useState("ALL");
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -106,7 +111,7 @@ export function AdminDashboardClient({ initialDate }: { initialDate: string }) {
       if (!silent) setLoading(true);
       try {
         const params = new URLSearchParams({ date, barberId });
-        const res = await fetch(`/api/admin/dashboard?${params.toString()}`, {
+        const res = await apiFetch(`/api/admin/dashboard?${params.toString()}`, {
           cache: "no-store",
         });
         if (res.ok) {
@@ -134,7 +139,7 @@ export function AdminDashboardClient({ initialDate }: { initialDate: string }) {
   const handleStatusChange = async (id: string, status: string) => {
     setUpdatingId(id);
     try {
-      const res = await fetch(`/api/admin/appointments/${id}`, {
+      const res = await apiFetch(`/api/admin/appointments/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status, isReadByAdmin: true }),
@@ -150,7 +155,7 @@ export function AdminDashboardClient({ initialDate }: { initialDate: string }) {
   const handleMarkAllRead = async () => {
     setMarkingRead(true);
     try {
-      const res = await fetch("/api/admin/appointments/mark-read", { method: "POST" });
+      const res = await apiFetch("/api/admin/appointments/mark-read", { method: "POST" });
       if (res.ok) {
         await loadDashboard(true);
       }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { BASE_PATH, withBasePath } from "@/lib/base-path";
 
 export function PwaRegister() {
   useEffect(() => {
@@ -8,7 +9,9 @@ export function PwaRegister() {
 
     const register = async () => {
       try {
-        const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+        const swUrl = withBasePath("/sw.js");
+        const swScope = BASE_PATH ? `${BASE_PATH}/` : "/";
+        const reg = await navigator.serviceWorker.register(swUrl, { scope: swScope });
         reg.update().catch(() => {});
       } catch (err) {
         console.warn("Service Worker registration failed:", err);

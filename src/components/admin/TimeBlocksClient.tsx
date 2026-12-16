@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Ban, Calendar, Clock, Loader2, Plus, Trash2, Users } from "lucide-react";
-import { formatDateBR } from "@/lib/format";
+import { formatDateBR, getShopNowParts } from "@/lib/format";
+import { apiFetch } from "@/lib/api-client";
+import { IS_STATIC_PREVIEW } from "@/lib/base-path";
 
 interface TimeBlockItem {
   id: string;
@@ -30,7 +32,9 @@ export function TimeBlocksClient({ initialDate }: { initialDate: string }) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [barberId, setBarberId] = useState<string>("ALL");
-  const [date, setDate] = useState<string>(initialDate);
+  const [date, setDate] = useState<string>(() =>
+    IS_STATIC_PREVIEW ? getShopNowParts().dateStr : initialDate
+  );
   const [allDay, setAllDay] = useState<boolean>(false);
   const [startTime, setStartTime] = useState<string>("12:00");
   const [endTime, setEndTime] = useState<string>("13:00");
@@ -39,7 +43,7 @@ export function TimeBlocksClient({ initialDate }: { initialDate: string }) {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/blocks", { cache: "no-store" });
+      const res = await apiFetch("/api/admin/blocks", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setBlocks(data.blocks || []);
@@ -60,7 +64,7 @@ export function TimeBlocksClient({ initialDate }: { initialDate: string }) {
     setErrorMsg(null);
 
     try {
-      const res = await fetch("/api/admin/blocks", {
+      const res = await apiFetch("/api/admin/blocks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -87,7 +91,7 @@ export function TimeBlocksClient({ initialDate }: { initialDate: string }) {
 
   const handleDelete = async (id: string) => {
     if (!window.confirm("Remover este bloqueio de horário?")) return;
-    await fetch(`/api/admin/blocks/${id}`, { method: "DELETE" });
+    await apiFetch(`/api/admin/blocks/${id}`, { method: "DELETE" });
     await loadData();
   };
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
+import { withBasePath } from "@/lib/base-path";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
   description:
     "Agende seu corte, barba ou assinatura mensal em segundos na João Barbershop. PWA oficial para iPhone, Android e Desktop.",
   applicationName: "João Barbershop",
-  manifest: "/manifest.json",
+  manifest: withBasePath("/manifest.json"),
   appleWebApp: {
     capable: true,
     title: "João Barber",
@@ -28,10 +29,12 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: withBasePath("/icons/favicon-32x32.png"), sizes: "32x32", type: "image/png" },
+      { url: withBasePath("/icons/icon-192x192.png"), sizes: "192x192", type: "image/png" },
     ],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [
+      { url: withBasePath("/icons/apple-touch-icon.png"), sizes: "180x180", type: "image/png" },
+    ],
   },
   formatDetection: {
     telephone: false,

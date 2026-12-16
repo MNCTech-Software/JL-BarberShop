@@ -1,16 +1,17 @@
-const CACHE_VERSION = "joao-barbershop-v4";
+const CACHE_VERSION = "joao-barbershop-v5";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
-const OFFLINE_URL = "/offline";
+const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "");
+const OFFLINE_URL = `${BASE_PATH}/offline`;
 const IS_LOCALHOST =
   self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1";
 
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
-  "/logo.png",
-  "/manifest.json",
-  "/icons/icon-192x192.png",
-  "/icons/icon-512x512.png",
-  "/icons/apple-touch-icon.png",
+  `${BASE_PATH}/logo.png`,
+  `${BASE_PATH}/manifest.json`,
+  `${BASE_PATH}/icons/icon-192x192.png`,
+  `${BASE_PATH}/icons/icon-512x512.png`,
+  `${BASE_PATH}/icons/apple-touch-icon.png`,
 ];
 
 self.addEventListener("install", (event) => {
@@ -41,7 +42,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   // API sempre network-only para dados de agenda em tempo real
-  if (url.pathname.startsWith("/api/")) {
+  if (url.pathname.startsWith(`${BASE_PATH}/api/`)) {
     return;
   }
 
@@ -64,7 +65,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok && !url.pathname.startsWith("/admin")) {
+          if (response.ok && !url.pathname.startsWith(`${BASE_PATH}/admin`)) {
             const copy = response.clone();
             caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
           }
@@ -82,10 +83,10 @@ self.addEventListener("fetch", (event) => {
 
   // Produção — Assets estáticos: Stale-While-Revalidate
   if (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/") ||
-    url.pathname === "/logo.png" ||
-    url.pathname === "/manifest.json"
+    url.pathname.startsWith(`${BASE_PATH}/_next/static/`) ||
+    url.pathname.startsWith(`${BASE_PATH}/icons/`) ||
+    url.pathname === `${BASE_PATH}/logo.png` ||
+    url.pathname === `${BASE_PATH}/manifest.json`
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {

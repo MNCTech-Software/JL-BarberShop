@@ -22,6 +22,7 @@ import {
   formatDateBR,
   readCustomerProfile,
 } from "@/lib/format";
+import { apiFetch } from "@/lib/api-client";
 
 interface HomeServicePreview {
   id: string;
@@ -72,7 +73,7 @@ export function HomeHubClient({
     setHasSavedPhone(true);
 
     let cancelled = false;
-    fetch(`/api/appointments/mine?phone=${encodeURIComponent(profile.phone)}`, {
+    apiFetch(`/api/appointments/mine?phone=${encodeURIComponent(profile.phone)}`, {
       cache: "no-store",
     })
       .then((res) => (res.ok ? res.json() : null))

@@ -6,6 +6,7 @@
 # next.js
 /.next/
 /out/
+/.static-export-backup/
 
 # production
 /build

@@ -14,6 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
+import { apiFetch } from "@/lib/api-client";
 
 interface AdminService {
   id: string;
@@ -69,8 +70,8 @@ export function CatalogAdminClient() {
     setLoading(true);
     try {
       const [sRes, pRes] = await Promise.all([
-        fetch("/api/admin/services", { cache: "no-store" }),
-        fetch("/api/admin/plans", { cache: "no-store" }),
+        apiFetch("/api/admin/services", { cache: "no-store" }),
+        apiFetch("/api/admin/plans", { cache: "no-store" }),
       ]);
       if (sRes.ok) {
         const d = await sRes.json();
@@ -122,7 +123,7 @@ export function CatalogAdminClient() {
         : "/api/admin/services";
       const method = editingServiceId ? "PATCH" : "POST";
 
-      const res = await fetch(url, {
+      const res = await apiFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -141,7 +142,7 @@ export function CatalogAdminClient() {
   };
 
   const handleToggleService = async (svc: AdminService) => {
-    await fetch(`/api/admin/services/${svc.id}`, {
+    await apiFetch(`/api/admin/services/${svc.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ active: !svc.active }),
@@ -151,7 +152,7 @@ export function CatalogAdminClient() {
 
   const handleDeleteService = async (svc: AdminService) => {
     if (!window.confirm(`Excluir ou desativar o serviço "${svc.name}"?`)) return;
-    const res = await fetch(`/api/admin/services/${svc.id}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/admin/services/${svc.id}`, { method: "DELETE" });
     const data = await res.json();
     if (data.message) setFeedback(data.message);
     await loadAll();
@@ -179,7 +180,7 @@ export function CatalogAdminClient() {
       const url = editingPlanId ? `/api/admin/plans/${editingPlanId}` : "/api/admin/plans";
       const method = editingPlanId ? "PATCH" : "POST";
 
-      const res = await fetch(url, {
+      const res = await apiFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -198,7 +199,7 @@ export function CatalogAdminClient() {
   };
 
   const handleTogglePlan = async (plan: AdminPlan) => {
-    await fetch(`/api/admin/plans/${plan.id}`, {
+    await apiFetch(`/api/admin/plans/${plan.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ active: !plan.active }),
@@ -208,7 +209,7 @@ export function CatalogAdminClient() {
 
   const handleDeletePlan = async (plan: AdminPlan) => {
     if (!window.confirm(`Excluir o plano "${plan.name}"?`)) return;
-    await fetch(`/api/admin/plans/${plan.id}`, { method: "DELETE" });
+    await apiFetch(`/api/admin/plans/${plan.id}`, { method: "DELETE" });
     await loadAll();
   };
 

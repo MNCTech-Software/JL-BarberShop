@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, KeyRound, Loader2, Lock, Mail } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { apiFetch } from "@/lib/api-client";
+import { IS_STATIC_PREVIEW } from "@/lib/base-path";
 
 function AdminLoginForm() {
   const router = useRouter();
@@ -29,7 +31,7 @@ function AdminLoginForm() {
           ? { mode: "pin", pin }
           : { mode: "password", email, password };
 
-      const res = await fetch("/api/auth/login", {
+      const res = await apiFetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -63,6 +65,11 @@ function AdminLoginForm() {
           <p className="mt-1 text-xs text-[#6B7280]">
             Área administrativa para gestão da agenda, equipe e serviços.
           </p>
+          {IS_STATIC_PREVIEW && (
+            <p className="mt-2 inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800">
+              Prévia interativa · PIN de acesso: 1234
+            </p>
+          )}
         </div>
 
         <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6 shadow-sm">

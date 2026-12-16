@@ -1,12 +1,24 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
+import { IS_STATIC_PREVIEW } from "@/lib/base-path";
+import { PREVIEW_SETTINGS } from "@/lib/preview-data";
 import { AdminShell } from "@/components/layout/AdminShell";
+import { AdminPreviewGuard } from "@/components/admin/AdminPreviewGuard";
 import { TeamScheduleClient } from "@/components/admin/TeamScheduleClient";
 
-export const dynamic = "force-dynamic";
-
 export default async function AdminBarbersPage() {
+  if (IS_STATIC_PREVIEW) {
+    return (
+      <AdminPreviewGuard shopName={PREVIEW_SETTINGS.shopName}>
+        <TeamScheduleClient />
+      </AdminPreviewGuard>
+    );
+  }
+
+  await connection();
+
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
 

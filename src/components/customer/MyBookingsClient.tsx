@@ -21,6 +21,7 @@ import {
   formatDateBR,
   readCustomerProfile,
 } from "@/lib/format";
+import { apiFetch } from "@/lib/api-client";
 
 interface CustomerAppointment {
   id: string;
@@ -76,7 +77,7 @@ export function MyBookingsClient() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(
+      const res = await apiFetch(
         `/api/appointments/mine?phone=${encodeURIComponent(targetPhone)}`,
         { cache: "no-store" }
       );
@@ -120,7 +121,7 @@ export function MyBookingsClient() {
     setCancellingId(appt.id);
     setErrorMsg(null);
     try {
-      const res = await fetch(`/api/appointments/${appt.id}/cancel`, {
+      const res = await apiFetch(`/api/appointments/${appt.id}/cancel`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: searchedPhone || phone }),

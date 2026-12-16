@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -28,9 +29,12 @@ import {
   formatCurrency,
   formatDateBR,
   getDayOfWeek,
+  getShopNowParts,
   readCustomerProfile,
   saveCustomerProfile,
 } from "@/lib/format";
+import { apiFetch } from "@/lib/api-client";
+import { IS_STATIC_PREVIEW } from "@/lib/base-path";
 
 export interface PublicService {
   id: string;
@@ -124,11 +128,14 @@ export function BookingWizard({
   initialDate,
   preselectedServiceId,
 }: BookingWizardProps) {
+  const searchParams = useSearchParams();
+  const queryServiceId = preselectedServiceId ?? searchParams.get("serviceId") ?? undefined;
   const validPreselected =
-    preselectedServiceId && services.some((s) => s.id === preselectedServiceId)
-      ? [preselectedServiceId]
+    queryServiceId && services.some((s) => s.id === queryServiceId)
+      ? [queryServiceId]
       : [];
 
+  const [todayDate, setTodayDate] = useState<string>(initialDate);
   const [openSection, setOpenSection] = useState<SectionKey>("barber");
   const [selectedBarberId, setSelectedBarberId] = useState<string | null>(null);
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(validPreselected);
@@ -147,12 +154,17 @@ export function BookingWizard({
   const [activeConflict, setActiveConflict] = useState<ActiveAppointmentConflict | null>(null);
   const [confirmed, setConfirmed] = useState<ConfirmedBooking | null>(null);
 
-  // Carrega dados salvos do perfil/último agendamento
+  // Carrega dados salvos do perfil/último agendamento e atualiza data atual no modo prévia estática
   useEffect(() => {
     const profile = readCustomerProfile();
     if (profile) {
       if (profile.name) setCustomerName(profile.name);
       if (profile.phone) setCustomerPhone(applyPhoneMask(profile.phone));
+    }
+    if (IS_STATIC_PREVIEW) {
+      const liveToday = getShopNowParts().dateStr;
+      setTodayDate(liveToday);
+      setSelectedDate(liveToday);
     }
   }, []);
 
@@ -161,7 +173,7 @@ export function BookingWizard({
     const openDays = new Set(workingHours.filter((w) => w.isOpen).map((w) => w.dayOfWeek));
 
     return Array.from({ length: horizon }, (_, idx) => {
-      const dateStr = addDaysToDateStr(initialDate, idx);
+      const dateStr = addDaysToDateStr(todayDate, idx);
       const dow = getDayOfWeek(dateStr);
       const [, m, d] = dateStr.split("-");
       return {
@@ -172,16 +184,16 @@ export function BookingWizard({
         isShopOpen: openDays.size === 0 ? true : openDays.has(dow),
       };
     });
-  }, [initialDate, settings.bookingHorizonDays, workingHours]);
+  }, [todayDate, settings.bookingHorizonDays, workingHours]);
 
   // Seleciona automaticamente o primeiro dia aberto na carga inicial se hoje estiver fechado
   useEffect(() => {
-    const isInitialOpen = dateOptions.some((d) => d.dateStr === initialDate && d.isShopOpen);
-    if (!isInitialOpen) {
+    const isTodayOpen = dateOptions.some((d) => d.dateStr === todayDate && d.isShopOpen);
+    if (!isTodayOpen) {
       const firstOpen = dateOptions.find((d) => d.isShopOpen);
       if (firstOpen) setSelectedDate(firstOpen.dateStr);
     }
-  }, [dateOptions, initialDate]);
+  }, [dateOptions, todayDate]);
 
   const selectedServices = useMemo(
     () =>
@@ -231,7 +243,7 @@ export function BookingWizard({
           serviceIds: selectedServiceIds.join(","),
           barberId: selectedBarberId,
         });
-        const res = await fetch(`/api/availability?${params.toString()}`, { cache: "no-store" });
+        const res = await apiFetch(`/api/availability?${params.toString()}`, { cache: "no-store" });
         const data = await res.json();
         if (cancelled) return;
         if (!res.ok) {
@@ -301,7 +313,7 @@ export function BookingWizard({
     setActiveConflict(null);
 
     try {
-      const res = await fetch("/api/appointments", {
+      const res = await apiFetch("/api/appointments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

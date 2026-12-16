@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { DAY_NAMES_FULL } from "@/lib/format";
+import { apiFetch } from "@/lib/api-client";
 
 interface AdminBarber {
   id: string;
@@ -69,7 +70,7 @@ export function TeamScheduleClient() {
   const [savingSchedule, setSavingSchedule] = useState(false);
 
   const loadBarbers = useCallback(async () => {
-    const res = await fetch("/api/admin/barbers", { cache: "no-store" });
+    const res = await apiFetch("/api/admin/barbers", { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
       setBarbers(data.barbers || []);
@@ -77,7 +78,7 @@ export function TeamScheduleClient() {
   }, []);
 
   const loadSchedule = useCallback(async (targetScope: string) => {
-    const res = await fetch(`/api/admin/schedule?scopeKey=${encodeURIComponent(targetScope)}`, {
+    const res = await apiFetch(`/api/admin/schedule?scopeKey=${encodeURIComponent(targetScope)}`, {
       cache: "no-store",
     });
     if (res.ok) {
@@ -129,7 +130,7 @@ export function TeamScheduleClient() {
         : "/api/admin/barbers";
       const method = editingBarberId ? "PATCH" : "POST";
 
-      const res = await fetch(url, {
+      const res = await apiFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -148,7 +149,7 @@ export function TeamScheduleClient() {
   };
 
   const handleToggleBarber = async (b: AdminBarber) => {
-    await fetch(`/api/admin/barbers/${b.id}`, {
+    await apiFetch(`/api/admin/barbers/${b.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ active: !b.active }),
@@ -158,7 +159,7 @@ export function TeamScheduleClient() {
 
   const handleDeleteBarber = async (b: AdminBarber) => {
     if (!window.confirm(`Remover ou desativar o barbeiro "${b.name}"?`)) return;
-    const res = await fetch(`/api/admin/barbers/${b.id}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/admin/barbers/${b.id}`, { method: "DELETE" });
     const data = await res.json();
     if (data.message) setFeedback(data.message);
     await loadBarbers();
@@ -176,7 +177,7 @@ export function TeamScheduleClient() {
     setFeedback(null);
 
     try {
-      const res = await fetch("/api/admin/schedule", {
+      const res = await apiFetch("/api/admin/schedule", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

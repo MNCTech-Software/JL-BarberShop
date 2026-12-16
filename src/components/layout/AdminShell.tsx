@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { apiFetch } from "@/lib/api-client";
 
 interface AdminShellProps {
   adminName: string;
@@ -41,7 +42,7 @@ export function AdminShell({
   const router = useRouter();
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await apiFetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();
   };

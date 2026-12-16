@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { withBasePath } from "@/lib/base-path";
 
 interface BrandLogoProps {
   size?: number;
@@ -11,7 +12,7 @@ interface BrandLogoProps {
 export function BrandLogo({ size = 48, className = "" }: BrandLogoProps) {
   return (
     <Image
-      src="/logo.png"
+      src={withBasePath("/logo.png")}
       alt="Logo João Barbershop"
       width={size}
       height={size}
